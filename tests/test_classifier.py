@@ -1,0 +1,105 @@
+"""Tests for the file handling around the CLIP classifier.
+
+The real model is replaced by a stub, so these tests need no network
+access: an image whose width is ``10 * (i + 1)`` is classified as
+``tags[i]``.
+"""
+import os
+from types import SimpleNamespace
+
+import pytest
+import torch
+from PIL import Image
+
+import classifier
+
+
+class FakeProcessor:
+    def __call__(self, text, images, return_tensors, padding):
+        return {"width": images.size[0], "n_tags": len(text)}
+
+
+class FakeModel:
+    def __call__(self, width, n_tags):
+        logits = torch.zeros(1, n_tags)
+        logits[0, width // 10 - 1] = 10.0
+        return SimpleNamespace(logits_per_image=logits)
+
+
+class FakeLog:
+    def __init__(self):
+        self.lines = []
+
+    def insert(self, _index, text):
+        self.lines.append(text)
+
+    def see(self, _index):
+        pass
+
+
+@pytest.fixture(autouse=True)
+def fake_clip(monkeypatch):
+    monkeypatch.setattr(classifier, "_clip", (FakeProcessor(), FakeModel()))
+
+
+def make_image(path, tag_index, fmt=None):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    Image.new("RGB", (10 * (tag_index + 1), 8), "red").save(path, fmt)
+
+
+def listing(root):
+    return sorted(
+        os.path.relpath(os.path.join(d, f), root) for d, _, files in os.walk(root) for f in files
+    )
+
+
+def run(input_dir, output_dir, tags, recursive=False, total=None):
+    progress = []
+    log = FakeLog()
+    classifier.classify_images_with_tags(
+        str(input_dir), str(output_dir), tags, log, recursive, total or 1, progress.append
+    )
+    return log, progress
+
+
+def test_images_are_copied_into_predicted_tag_folder(tmp_path):
+    src, out = tmp_path / "in", tmp_path / "out"
+    make_image(str(src / "a.png"), 0)
+    make_image(str(src / "b.jpg"), 1)
+    (src / "notes.txt").write_text("not an image")
+
+    run(src, out, ["cat", "dog"], total=2)
+
+    assert listing(out) == ["cat/a.png", "dog/b.jpg"]
+
+
+def test_non_recursive_ignores_subfolders(tmp_path):
+    src, out = tmp_path / "in", tmp_path / "out"
+    make_image(str(src / "top.png"), 0)
+    make_image(str(src / "sub" / "nested.png"), 0)
+
+    run(src, out, ["cat", "dog"])
+
+    assert listing(out) == ["cat/top.png"]
+
+
+def test_recursive_includes_subfolders(tmp_path):
+    src, out = tmp_path / "in", tmp_path / "out"
+    make_image(str(src / "top.png"), 0)
+    make_image(str(src / "sub" / "nested.png"), 1)
+
+    run(src, out, ["cat", "dog"], recursive=True, total=2)
+
+    assert listing(out) == ["cat/top.png", "dog/nested.png"]
+
+
+def test_unreadable_image_is_logged_and_skipped(tmp_path):
+    src, out = tmp_path / "in", tmp_path / "out"
+    (src).mkdir()
+    (src / "broken.png").write_bytes(b"not really a png")
+    make_image(str(src / "ok.png"), 0)
+
+    log, _ = run(src, out, ["cat"], total=2)
+
+    assert listing(out) == ["cat/ok.png"]
+    assert any("Failed to process broken.png" in line for line in log.lines)
