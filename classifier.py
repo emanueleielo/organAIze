@@ -2,8 +2,15 @@ import os
 from PIL import Image
 from utils import load_clip_model
 
-# Load CLIP model and processor
-processor, model = load_clip_model()
+_clip = None
+
+
+def get_clip():
+    """Load the CLIP processor and model on first use and cache them."""
+    global _clip
+    if _clip is None:
+        _clip = load_clip_model()
+    return _clip
 
 
 def classify_images_with_tags(input_folder, output_folder, tags, log_text_widget, recursive, total_images, progress_callback):
@@ -19,6 +26,7 @@ def classify_images_with_tags(input_folder, output_folder, tags, log_text_widget
         - total_images (int): Total number of images to process.
         - progress_callback (function): Function to update the progress bar.
     """
+    get_clip()  # Fail fast (before touching any file) if the model cannot be loaded
     processed_images = 0  # Track processed images to update the progress
 
     if recursive:
@@ -51,6 +59,7 @@ def process_image(image_path, tags, log_text_widget, output_folder):
         - output_folder (str): Path to the output folder where categorized images will be saved.
     """
     try:
+        processor, model = get_clip()
         image = Image.open(image_path)
         inputs = processor(text=tags, images=image, return_tensors="pt", padding=True)
         outputs = model(**inputs)
