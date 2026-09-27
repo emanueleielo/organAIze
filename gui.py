@@ -122,7 +122,7 @@ class ImageClassifierApp(ctk.CTk):
             recursive = self.recursive_search.get()  # Check if recursive search is enabled
 
             # Count the total images (same discovery logic as the classifier)
-            total_images = len(find_images(self.input_folder, recursive))
+            total_images = len(find_images(self.input_folder, recursive, exclude_folder=self.output_folder))
 
             if total_images == 0:
                 raise ValueError("No images found in the selected input folder.")

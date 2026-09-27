@@ -129,3 +129,14 @@ def test_recursive_progress_reaches_one_with_mixed_files(tmp_path):
     _, progress = run(src, out, ["cat"], recursive=True, total=total)
 
     assert progress == [1.0]
+
+
+def test_recursive_skips_output_folder_inside_input(tmp_path):
+    src = tmp_path / "in"
+    out = src / "sorted"
+    make_image(str(src / "a.png"), 0)
+    make_image(str(out / "cat" / "old.png"), 1)  # result of a previous run
+
+    run(src, out, ["cat", "dog"], recursive=True)
+
+    assert listing(out) == ["cat/a.png", "cat/old.png"]
