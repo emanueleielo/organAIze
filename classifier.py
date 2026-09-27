@@ -2,6 +2,8 @@ import os
 from PIL import Image
 from utils import load_clip_model
 
+IMAGE_EXTENSIONS = ('.png', '.jpg', '.jpeg')
+
 _clip = None
 
 
@@ -11,6 +13,15 @@ def get_clip():
     if _clip is None:
         _clip = load_clip_model()
     return _clip
+
+
+def find_images(input_folder, recursive):
+    """Return the sorted paths of the supported image files in input_folder."""
+    if recursive:
+        paths = [os.path.join(root, name) for root, _, files in os.walk(input_folder) for name in files]
+    else:
+        paths = [os.path.join(input_folder, name) for name in os.listdir(input_folder)]
+    return sorted(p for p in paths if p.lower().endswith(IMAGE_EXTENSIONS) and os.path.isfile(p))
 
 
 def classify_images_with_tags(input_folder, output_folder, tags, log_text_widget, recursive, total_images, progress_callback):
@@ -29,23 +40,11 @@ def classify_images_with_tags(input_folder, output_folder, tags, log_text_widget
     get_clip()  # Fail fast (before touching any file) if the model cannot be loaded
     processed_images = 0  # Track processed images to update the progress
 
-    if recursive:
-        # Recursive search for images
-        for root, _, files in os.walk(input_folder):
-            for image_file in files:
-                image_path = os.path.join(root, image_file)
-                if image_path.lower().endswith(('.png', '.jpg', '.jpeg')):
-                    process_image(image_path, tags, log_text_widget, output_folder)
-                    processed_images += 1
-                    progress_callback(processed_images / total_images)  # Update progress
-    else:
-        # Non-recursive search
-        for image_file in os.listdir(input_folder):
-            image_path = os.path.join(input_folder, image_file)
-            if image_path.lower().endswith(('.png', '.jpg', '.jpeg')):
-                process_image(image_path, tags, log_text_widget, output_folder)
-                processed_images += 1
-                progress_callback(processed_images / total_images)  # Update progress
+    for image_path in find_images(input_folder, recursive):
+        process_image(image_path, tags, log_text_widget, output_folder)
+        processed_images += 1
+        progress_callback(processed_images / total_images)  # Update progress
+
 
 def process_image(image_path, tags, log_text_widget, output_folder):
     """

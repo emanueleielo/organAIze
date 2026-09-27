@@ -103,3 +103,29 @@ def test_unreadable_image_is_logged_and_skipped(tmp_path):
 
     assert listing(out) == ["cat/ok.png"]
     assert any("Failed to process broken.png" in line for line in log.lines)
+
+
+def test_find_images_returns_only_image_files(tmp_path):
+    make_image(str(tmp_path / "a.PNG"), 0, "PNG")
+    make_image(str(tmp_path / "sub" / "b.jpeg"), 0)
+    (tmp_path / "readme.txt").write_text("x")
+    (tmp_path / "sub" / "data.csv").write_text("x")
+    (tmp_path / "folder.png").mkdir()
+
+    flat = classifier.find_images(str(tmp_path), recursive=False)
+    deep = classifier.find_images(str(tmp_path), recursive=True)
+
+    assert [os.path.relpath(p, tmp_path) for p in flat] == ["a.PNG"]
+    assert [os.path.relpath(p, tmp_path) for p in deep] == ["a.PNG", "sub/b.jpeg"]
+
+
+def test_recursive_progress_reaches_one_with_mixed_files(tmp_path):
+    src, out = tmp_path / "in", tmp_path / "out"
+    make_image(str(src / "sub" / "a.png"), 0)
+    (src / "sub" / "notes.txt").write_text("x")
+    (src / "sub" / "more.txt").write_text("x")
+
+    total = len(classifier.find_images(str(src), recursive=True))
+    _, progress = run(src, out, ["cat"], recursive=True, total=total)
+
+    assert progress == [1.0]

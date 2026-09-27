@@ -1,8 +1,7 @@
 import customtkinter as ctk
 from tkinter import filedialog, scrolledtext, messagebox
-from classifier import classify_images_with_tags
+from classifier import classify_images_with_tags, find_images
 import threading
-import os
 # Initialize customtkinter
 ctk.set_appearance_mode("dark")  # Options: "System", "Dark", "Light"
 ctk.set_default_color_theme("blue")  # You can choose themes like "blue", "dark-blue", etc.
@@ -122,13 +121,8 @@ class ImageClassifierApp(ctk.CTk):
 
             recursive = self.recursive_search.get()  # Check if recursive search is enabled
 
-            # Count the total images
-            if recursive:
-                total_images = sum(len(files) for _, _, files in os.walk(self.input_folder)
-                                   if any(f.lower().endswith(('.png', '.jpg', '.jpeg')) for f in files))
-            else:
-                total_images = len([f for f in os.listdir(self.input_folder)
-                                    if f.lower().endswith(('.png', '.jpg', '.jpeg'))])
+            # Count the total images (same discovery logic as the classifier)
+            total_images = len(find_images(self.input_folder, recursive))
 
             if total_images == 0:
                 raise ValueError("No images found in the selected input folder.")
