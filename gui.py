@@ -106,7 +106,8 @@ class ImageClassifierApp(ctk.CTk):
 
     def classify_images(self):
         try:
-            tags = [tag.strip() for tag in self.tag_entry.get().split(",")]
+            # Drop blanks so "" or "dog, ,cat," do not yield empty tags
+            tags = [tag.strip() for tag in self.tag_entry.get().split(",") if tag.strip()]
             if not tags:
                 self.log_text.insert("end", "Please enter at least one tag.\n")
                 self.start_button.configure(state="normal")
