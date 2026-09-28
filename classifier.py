@@ -1,4 +1,5 @@
 import os
+import re
 from PIL import Image
 from utils import load_clip_model
 
@@ -13,6 +14,16 @@ def get_clip():
     if _clip is None:
         _clip = load_clip_model()
     return _clip
+
+
+def tag_folder_name(tag):
+    """Turn a user-entered tag into a single, safe folder name.
+
+    Path separators and characters invalid on common filesystems are replaced,
+    so a tag such as "../x" or "a/b" cannot write outside the output folder.
+    """
+    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", tag).strip().strip(".")
+    return name or "untagged"
 
 
 def find_images(input_folder, recursive, exclude_folder=None):
@@ -86,7 +97,7 @@ def process_image(image_path, tags, log_text_widget, output_folder):
         log_text_widget.see("end")  # Scroll to the end of log
 
         # Create the folder for the predicted tag if it doesn't exist
-        tag_folder = os.path.join(output_folder, predicted_tag)
+        tag_folder = os.path.join(output_folder, tag_folder_name(predicted_tag))
         os.makedirs(tag_folder, exist_ok=True)
 
         # Save the image in the predicted tag's folder

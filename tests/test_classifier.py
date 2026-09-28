@@ -140,3 +140,28 @@ def test_recursive_skips_output_folder_inside_input(tmp_path):
     run(src, out, ["cat", "dog"], recursive=True)
 
     assert listing(out) == ["cat/a.png", "cat/old.png"]
+
+
+@pytest.mark.parametrize(
+    "tag, expected",
+    [
+        ("dog", "dog"),
+        ("../../escape", "_.._escape"),
+        ("a/b", "a_b"),
+        ("a\\b", "a_b"),
+        ("..", "untagged"),
+        ("  ", "untagged"),
+        ("what?", "what_"),
+    ],
+)
+def test_tag_folder_name(tag, expected):
+    assert classifier.tag_folder_name(tag) == expected
+
+
+def test_tag_cannot_write_outside_output_folder(tmp_path):
+    src, out = tmp_path / "in", tmp_path / "out"
+    make_image(str(src / "a.png"), 0)
+
+    run(src, out, ["../../escape"])
+
+    assert listing(tmp_path) == ["in/a.png", "out/_.._escape/a.png"]
