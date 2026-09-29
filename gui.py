@@ -142,10 +142,10 @@ class ImageClassifierApp(ctk.CTk):
         except Exception as e:
             self.log_text.insert("end", f"Error occurred: {e}\n")
             self.log_text.see("end")
+            self.status_label.configure(text="Ready")
             messagebox.showerror("Error", f"An error occurred during classification:\n{e}")
         finally:
             self.start_button.configure(state="normal")
-            self.status_label.configure(text="Ready")
 
     def update_progress(self, progress):
         """Update the progress bar based on the progress value (0 to 1)."""
