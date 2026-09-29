@@ -165,3 +165,16 @@ def test_tag_cannot_write_outside_output_folder(tmp_path):
     run(src, out, ["../../escape"])
 
     assert listing(tmp_path) == ["in/a.png", "out/_.._escape/a.png"]
+
+
+def test_original_file_is_copied_byte_for_byte(tmp_path):
+    src, out = tmp_path / "in", tmp_path / "out"
+    src.mkdir()
+    # High quality + EXIF: re-encoding with Pillow defaults would change both
+    exif = Image.Exif()
+    exif[0x010F] = "TestCam"  # Make
+    Image.effect_noise((10, 8), 64).convert("RGB").save(src / "photo.jpg", quality=98, exif=exif)
+
+    run(src, out, ["cat"])
+
+    assert (out / "cat" / "photo.jpg").read_bytes() == (src / "photo.jpg").read_bytes()

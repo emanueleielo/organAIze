@@ -1,5 +1,6 @@
 import os
 import re
+import shutil
 from PIL import Image
 from utils import load_clip_model
 
@@ -67,7 +68,7 @@ def classify_images_with_tags(input_folder, output_folder, tags, log_text_widget
 
 def process_image(image_path, tags, log_text_widget, output_folder):
     """
-    Processes and classifies a single image, saving it in a folder corresponding
+    Processes and classifies a single image, copying it into a folder corresponding
     to the predicted tag, and logging the results.
 
     Parameters:
@@ -78,8 +79,8 @@ def process_image(image_path, tags, log_text_widget, output_folder):
     """
     try:
         processor, model = get_clip()
-        image = Image.open(image_path)
-        inputs = processor(text=tags, images=image, return_tensors="pt", padding=True)
+        with Image.open(image_path) as image:
+            inputs = processor(text=tags, images=image, return_tensors="pt", padding=True)
         outputs = model(**inputs)
 
         # Get probabilities and convert to list for readability
@@ -100,9 +101,9 @@ def process_image(image_path, tags, log_text_widget, output_folder):
         tag_folder = os.path.join(output_folder, tag_folder_name(predicted_tag))
         os.makedirs(tag_folder, exist_ok=True)
 
-        # Save the image in the predicted tag's folder
+        # Copy the original file (no re-encoding, metadata kept) into the tag's folder
         image_copy_path = os.path.join(tag_folder, os.path.basename(image_path))
-        image.save(image_copy_path)
+        shutil.copy2(image_path, image_copy_path)
 
     except Exception as e:
         print(e)
