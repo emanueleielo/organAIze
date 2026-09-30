@@ -178,3 +178,13 @@ def test_original_file_is_copied_byte_for_byte(tmp_path):
     run(src, out, ["cat"])
 
     assert (out / "cat" / "photo.jpg").read_bytes() == (src / "photo.jpg").read_bytes()
+
+
+def test_same_name_images_do_not_overwrite_each_other(tmp_path):
+    src, out = tmp_path / "in", tmp_path / "out"
+    make_image(str(src / "a" / "img.png"), 0)
+    make_image(str(src / "b" / "img.png"), 0)
+
+    run(src, out, ["cat"], recursive=True, total=2)
+
+    assert listing(out) == ["cat/img.png", "cat/img_1.png"]

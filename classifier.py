@@ -27,6 +27,17 @@ def tag_folder_name(tag):
     return name or "untagged"
 
 
+def unique_path(folder, filename):
+    """Return a path in folder for filename that does not overwrite an existing file."""
+    stem, ext = os.path.splitext(filename)
+    candidate = os.path.join(folder, filename)
+    counter = 1
+    while os.path.exists(candidate):
+        candidate = os.path.join(folder, f"{stem}_{counter}{ext}")
+        counter += 1
+    return candidate
+
+
 def find_images(input_folder, recursive, exclude_folder=None):
     """Return the sorted paths of the supported image files in input_folder.
 
@@ -102,7 +113,7 @@ def process_image(image_path, tags, log_text_widget, output_folder):
         os.makedirs(tag_folder, exist_ok=True)
 
         # Copy the original file (no re-encoding, metadata kept) into the tag's folder
-        image_copy_path = os.path.join(tag_folder, os.path.basename(image_path))
+        image_copy_path = unique_path(tag_folder, os.path.basename(image_path))
         shutil.copy2(image_path, image_copy_path)
 
     except Exception as e:
