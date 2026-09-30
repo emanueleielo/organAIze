@@ -1,6 +1,7 @@
 import os
 import re
 import shutil
+import torch
 from PIL import Image
 from utils import load_clip_model
 
@@ -92,7 +93,8 @@ def process_image(image_path, tags, log_text_widget, output_folder):
         processor, model = get_clip()
         with Image.open(image_path) as image:
             inputs = processor(text=tags, images=image, return_tensors="pt", padding=True)
-        outputs = model(**inputs)
+        with torch.inference_mode():  # No autograd graph: less memory, faster
+            outputs = model(**inputs)
 
         # Get probabilities and convert to list for readability
         logits_per_image = outputs.logits_per_image
