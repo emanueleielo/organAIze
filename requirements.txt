@@ -1,4 +1,7 @@
-transformers
-pillow
-torch
-customtkinter
+# Lower bounds close known CVEs (pip-audit, 2026-12): torch.load RCE and DoS
+# issues in torch < 2.13, deserialization/ReDoS issues in transformers < 5.10,
+# image-decoder issues in Pillow < 13.
+transformers>=5.10,<6
+pillow>=13.0,<14
+torch>=2.13,<3
+customtkinter>=5.2,<7
